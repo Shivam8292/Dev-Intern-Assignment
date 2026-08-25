@@ -206,4 +206,27 @@ export function QuickActionsScreen() {
     };
     expect(puckDataToJsxVolt(data, 'Bare')).not.toContain('Page');
   });
+  it('emits one import per fixture source module when fixtures come from different modules', () => {
+    // Regression for Bug #3: PricingTable with notes=true adds SAMPLE_TARIFF_NOTES
+    // (from '../components/tariffs') in addition to SAMPLE_PRICE_BANDS (from
+    // '../components/data'). The old codegen collapsed all fixtures into a single
+    // import using fixtureNames[0]'s source, making SAMPLE_TARIFF_NOTES resolve
+    // from '../components/data' — a path that does not export it.
+    const data: Data = {
+      content: [
+        {
+          type: 'PricingTable',
+          props: { id: 'pt', showMember: true, idleFeePerMin: 0.4, notes: true },
+        },
+      ],
+      root: { props: {} },
+    };
+    const jsx = puckDataToJsxVolt(data, 'Station detail');
+    // Each fixture source must be its own import line
+    expect(jsx).toContain("import { SAMPLE_PRICE_BANDS } from '../components/data';");
+    expect(jsx).toContain("import { SAMPLE_TARIFF_NOTES } from '../components/tariffs';");
+    // Must NOT combine them into one wrong import
+    expect(jsx).not.toMatch(/import \{[^}]*SAMPLE_PRICE_BANDS[^}]*SAMPLE_TARIFF_NOTES[^}]*\}/);
+    expect(jsx).not.toMatch(/import \{[^}]*SAMPLE_TARIFF_NOTES[^}]*\} from '\.\.\/components\/data'/);
+  });
 });

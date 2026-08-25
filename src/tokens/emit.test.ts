@@ -68,6 +68,26 @@ describe('mergeEmitted', () => {
     });
     expect(mergeEmitted(a, b).base['--ev-x-y']).toBe('second');
   });
+
+  it('semantic gray overrides global gray when global is merged first (Bug #1 regression)', () => {
+    // Global layer always emits a fixed gray scale (Radix gray, no tint).
+    // Semantic layer emits the brand-tinted gray scale.
+    // ThemeProvider must put globalTokens BEFORE semantic so semantic wins.
+    const globalLayer = emitLayer({
+      layer: 'global',
+      tokens: [{ path: 'gray.1', type: 'color', modes: { light: '#f9f9f9', dark: '#111111' } }],
+    });
+    const semanticLayer = emitLayer({
+      layer: 'semantic',
+      tokens: [{ path: 'gray.1', type: 'color', modes: { light: '#faf9f7', dark: '#1a1915' } }],
+    });
+    // When global comes first, semantic wins — this is the correct order.
+    const correctMerge = mergeEmitted(globalLayer, semanticLayer);
+    expect(correctMerge.light['--ev-gray-1']).toBe('#faf9f7'); // tinted sand value
+    // When semantic comes first (old bug), global clobbers it.
+    const buggyMerge = mergeEmitted(semanticLayer, globalLayer);
+    expect(buggyMerge.light['--ev-gray-1']).toBe('#f9f9f9'); // untinted fixed gray — wrong
+  });
 });
 
 describe('resolveTokenValue', () => {

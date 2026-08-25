@@ -86,7 +86,10 @@ export function ThemeProvider({
 
   const semantic = useMemo(() => buildSemantic(brand), [buildSemantic, brand]);
   const layers = useMemo(
-    () => [semantic, globalTokens, ...extraLayers],
+    // globalTokens first: mergeEmitted applies Object.assign left-to-right so
+    // later layers win. Semantic gray.* (tinted per brand) must override the
+    // fixed primitive gray.* that global emits at the same CSS variable names.
+    () => [globalTokens, semantic, ...extraLayers],
     [globalTokens, semantic, extraLayers],
   );
   const emitted = useMemo(
