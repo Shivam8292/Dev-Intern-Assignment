@@ -14,12 +14,14 @@ import './playground/themepanel.css';
 function PlaygroundRoot() {
   const { library } = useLibrary();
   const extraLayers = useMemo(() => [library.componentTokens], [library]);
+  const storageKey = `prism-ui-theme:${library.id}`;
   return (
     <ThemeProvider
+      key={storageKey}
       globalTokens={library.globalTokens}
       buildSemantic={library.buildSemantic}
       defaultPreset={library.defaultPreset}
-      storageKey={`prism-ui-theme:${library.id}`}
+      storageKey={storageKey}
       legacyStorageKeys={[
         `vector-theme:${library.id}`,
         ...(library.id === 'volt' ? ['volt-ds-theme'] : []),

@@ -176,3 +176,21 @@ describe('isValidHex', () => {
     expect(isValidHex('teal')).toBe(false);
   });
 });
+
+describe('gray tint independence', () => {
+  it('different grayTint values produce distinct gray.1 light values (Bug #1 regression)', () => {
+    // Before the layer-order fix, global.gray.* always clobbered semantic.gray.*
+    // so all tints rendered as the same neutral gray. This test fails if they are
+    // all identical, proving the tints are reaching the CSS variables.
+    const tints = ['gray', 'mauve', 'slate', 'sand', 'sage', 'olive'] as const;
+    const gray1Values = tints.map((tint) => {
+      const tokens = new Map(
+        buildSemanticTokens({ ...VOLT, grayTint: tint }).tokens.map((t) => [t.path, t]),
+      );
+      return tokens.get('gray.1')!.modes!.light as string;
+    });
+    // Not all tints can produce the same gray.1 — at least two must differ
+    const unique = new Set(gray1Values);
+    expect(unique.size).toBeGreaterThan(1);
+  });
+});

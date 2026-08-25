@@ -169,9 +169,19 @@ export function puckDataToJsx(
   }
   const fixtureNames = [...ctx.fixtures].sort();
   if (fixtureNames.length) {
-    imports.push(
-      `import { ${fixtureNames.join(', ')} } from '${pack.fixtures[fixtureNames[0]]}';`,
-    );
+    // Group fixture names by their source module — different fixtures can come
+    // from different modules (e.g. SAMPLE_TARIFF_NOTES from '../components/tariffs'
+    // vs SAMPLE_PRICE_BANDS from '../components/data').  Emitting one combined
+    // import with the first fixture's source would produce an unresolvable import.
+    const bySource = new Map<string, string[]>();
+    for (const name of fixtureNames) {
+      const src = pack.fixtures[name];
+      if (!bySource.has(src)) bySource.set(src, []);
+      bySource.get(src)!.push(name);
+    }
+    for (const [source, names] of bySource) {
+      imports.push(`import { ${names.join(', ')} } from '${source}';`);
+    }
   }
 
   const body =
